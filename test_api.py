@@ -38,4 +38,12 @@ class API(unittest.TestCase):
         d = c.post("/api/attack/crib-drag", json={"c1_hex": r["c1_hex"], "c2_hex": r["c2_hex"], "crib": "DAWN"}).get_json()
         self.assertEqual(d["results"][10]["text"], " NOO")
 
+
+class Page(unittest.TestCase):
+    def test_home_page(self):
+        r = c.get("/")
+        self.assertEqual(r.status_code, 200)
+        self.assertIn(b"Stream Cipher", r.data)
+        r.close()
+
 unittest.main()

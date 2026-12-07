@@ -4,7 +4,7 @@ Wraps the functions in stream_sim.py as a JSON API.
 Run:  python app.py      ->  http://127.0.0.1:5000
 """
 import os
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, send_file
 import stream_sim as ss
 
 app = Flask(__name__)
@@ -66,6 +66,12 @@ def not_found(e):
 
 
 # ---------- endpoints ----------
+@app.get("/")
+def index():
+    """Serve the web interface."""
+    return send_file(os.path.join(os.path.dirname(os.path.abspath(__file__)), "index.html"))
+
+
 @app.get("/api/health")
 def health():
     return jsonify(status="ok", warning=WARNING)
@@ -165,4 +171,5 @@ def chacha_nonce_demo():
 
 
 if __name__ == "__main__":
-    app.run(debug=True)   # debug=True is for local development only
+    # Local development server. For public hosting, use a production WSGI server.
+    app.run(host="127.0.0.1", port=5000, debug=False)

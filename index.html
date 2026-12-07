@@ -1,0 +1,451 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stream Cipher Attack Simulator</title>
+
+<style>
+:root {
+  --bg: #f4f6fb;
+  --card: #ffffff;
+  --ink: #202b3c;
+  --muted: #64748b;
+  --accent: #2563eb;
+  --line: #dce3ed;
+  --success: #15803d;
+  --error: #dc2626;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+header, main {
+  max-width: 950px;
+  margin: auto;
+  padding: 20px;
+}
+
+h1 { color: #1d4ed8; }
+
+header p { color: var(--muted); }
+
+.warning {
+  padding: 12px;
+  background: #fff3cd;
+  color: #856404;
+  border-radius: 8px;
+}
+
+section {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 20px;
+  margin: 18px 0;
+}
+
+h2 { color: #1d4ed8; }
+
+label {
+  display: block;
+  margin: 12px 0 5px;
+  font-weight: bold;
+}
+
+input {
+  width: 100%;
+  padding: 11px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  font-size: 15px;
+}
+
+button {
+  padding: 11px 20px;
+  margin: 12px 5px 5px 0;
+  border: none;
+  border-radius: 7px;
+  background: var(--accent);
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:hover { opacity: .85; }
+
+.output {
+  margin-top: 15px;
+  padding: 12px;
+  background: #f0f4fa;
+  border-radius: 7px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.error { color: var(--error); }
+.success { color: var(--success); }
+
+footer {
+  text-align: center;
+  padding: 20px;
+  color: var(--muted);
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>Stream Cipher Encryption and Attack Simulator</h1>
+<p>Introduction to Cryptography | BS Semester VII</p>
+<p>Noor Fatima (BSE-23-02), Iqra Azeem (BSE-23-15)</p>
+<div class="warning" id="warn">
+Educational demonstration only. Toy cipher is insecure.
+</div>
+</header>
+
+<main>
+
+<section>
+<h2>1. Toy XOR Cipher</h2>
+
+<label>Message</label>
+<input id="message" value="hello">
+
+<label>Seed</label>
+<input id="seed" type="number" value="42">
+
+<button onclick="encrypt()">Encrypt</button>
+
+<div class="output" id="encryptOutput"></div>
+
+<label>Ciphertext (Hex)</label>
+<input id="ciphertext" placeholder="Encrypted ciphertext">
+
+<label>Decryption Seed</label>
+<input id="seed2" type="number" value="42">
+
+<button onclick="decrypt()">Decrypt</button>
+
+<div class="output" id="decryptOutput"></div>
+</section>
+
+<section>
+<h2>2. Keystream Reuse Attack</h2>
+
+<label>Message 1</label>
+<input id="message1" value="ATTACK AT DAWN ON FRIDAY">
+
+<label>Message 2</label>
+<input id="message2" value="RETREAT AT NOON TOMORROW">
+
+<label>Seed</label>
+<input id="reuseSeed" type="number" value="7">
+
+<button onclick="reuseAttack()">Run Attack</button>
+
+<div class="output" id="reuseOutput"></div>
+
+<label>Crib Word</label>
+<input id="crib" value="DAWN">
+
+<button onclick="cribAttack()">Crib Dragging</button>
+
+<div class="output" id="cribOutput"></div>
+</section>
+
+<section>
+<h2>3. ChaCha20 Nonce Reuse Demo</h2>
+
+<label>Message 1</label>
+<input id="chacha1" value="ATTACK AT DAWN">
+
+<label>Message 2</label>
+<input id="chacha2" value="RETREAT AT NOON">
+
+<button onclick="chachaDemo()">Compare Nonce Reuse</button>
+
+<div class="output" id="chachaOutput"></div>
+</section>
+
+</main>
+
+<footer>
+Educational Cryptography Project | Stream Cipher Simulator
+</footer>
+
+<script>
+
+// IMPORTANT:
+// Leave empty when running locally with Flask.
+// For a deployed frontend, enter your actual HTTPS backend URL.
+const API_BASE = "";
+
+async function postAPI(endpoint, data) {
+
+    let response;
+
+    try {
+        response = await fetch(API_BASE + endpoint, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(data)
+        });
+    } catch (error) {
+        throw new Error(
+            "Backend connection failed. Run python app.py " +
+            "and open http://127.0.0.1:5000/. " +
+            "GitHub Pages cannot run Python backend."
+        );
+    }
+
+    const result = await response.json().catch(() => ({
+        error: "Invalid server response"
+    }));
+
+    if (!response.ok) {
+        throw new Error(result.error || "Server error");
+    }
+
+    return result;
+}
+
+function display(id, text, isError = false) {
+
+    const element = document.getElementById(id);
+
+    element.textContent = text;
+
+    element.className = "output " +
+        (isError ? "error" : "success");
+}
+
+// HEALTH CHECK
+
+async function checkBackend() {
+
+    try {
+        const response = await fetch(API_BASE + "/api/health");
+
+        if (!response.ok) {
+            throw new Error("Backend unavailable");
+        }
+
+        const data = await response.json();
+
+        if (data.warning) {
+            document.getElementById("warn").textContent =
+                data.warning;
+        }
+
+    } catch (error) {
+
+        document.getElementById("warn").textContent =
+            "Backend not connected. Start Flask using python app.py.";
+    }
+}
+
+// ENCRYPT
+
+async function encrypt() {
+
+    try {
+
+        const message =
+            document.getElementById("message").value;
+
+        const seed =
+            Number(document.getElementById("seed").value);
+
+        if (!Number.isInteger(seed)) {
+            throw new Error("Enter a valid integer seed.");
+        }
+
+        const data = await postAPI(
+            "/api/toy/encrypt",
+            {
+                message: message,
+                seed: seed
+            }
+        );
+
+        display(
+            "encryptOutput",
+            "Plaintext Hex: " + data.plaintext_hex +
+            "\nKeystream Hex: " + data.keystream_hex +
+            "\nCiphertext Hex: " + data.ciphertext_hex
+        );
+
+        document.getElementById("ciphertext").value =
+            data.ciphertext_hex;
+
+        document.getElementById("seed2").value = seed;
+
+    } catch (error) {
+
+        display("encryptOutput", error.message, true);
+    }
+}
+
+// DECRYPT
+
+async function decrypt() {
+
+    try {
+
+        const ciphertext =
+            document.getElementById("ciphertext").value.trim();
+
+        const seed =
+            Number(document.getElementById("seed2").value);
+
+        if (!ciphertext) {
+            throw new Error("Enter ciphertext first.");
+        }
+
+        if (!Number.isInteger(seed)) {
+            throw new Error("Enter a valid integer seed.");
+        }
+
+        const data = await postAPI(
+            "/api/toy/decrypt",
+            {
+                ciphertext_hex: ciphertext,
+                seed: seed
+            }
+        );
+
+        display(
+            "decryptOutput",
+            "Decrypted Text: " + data.plaintext +
+            "\nDecrypted Hex: " + data.plaintext_hex
+        );
+
+    } catch (error) {
+
+        display("decryptOutput", error.message, true);
+    }
+}
+
+// KEYSTREAM REUSE DEMONSTRATION
+
+let lastAttack = null;
+
+async function reuseAttack() {
+
+    try {
+
+        const data = await postAPI(
+            "/api/attack/reuse",
+            {
+                message1:
+                    document.getElementById("message1").value,
+
+                message2:
+                    document.getElementById("message2").value,
+
+                seed:
+                    Number(document.getElementById("reuseSeed").value)
+            }
+        );
+
+        lastAttack = data;
+
+        display(
+            "reuseOutput",
+            "Ciphertext 1: " + data.c1_hex +
+            "\nCiphertext 2: " + data.c2_hex +
+            "\nC1 XOR C2: " + data.c1_xor_c2_hex +
+            "\nM1 XOR M2: " + data.m1_xor_m2_hex +
+            "\nRecovered Message 2: " +
+            data.recovered_m2_from_known_m1
+        );
+
+    } catch (error) {
+
+        display("reuseOutput", error.message, true);
+    }
+}
+
+// CRIB DRAGGING DEMONSTRATION
+
+async function cribAttack() {
+
+    try {
+
+        if (!lastAttack) {
+            throw new Error("Run the reuse demonstration first.");
+        }
+
+        const data = await postAPI(
+            "/api/attack/crib-drag",
+            {
+                c1_hex: lastAttack.c1_hex,
+                c2_hex: lastAttack.c2_hex,
+                crib: document.getElementById("crib").value
+            }
+        );
+
+        const results = data.results.map(item =>
+            "Position " + item.position + ": " + item.text
+        ).join("\n");
+
+        display("cribOutput", results || "No results.");
+
+    } catch (error) {
+
+        display("cribOutput", error.message, true);
+    }
+}
+
+// CHACHA20 DEMONSTRATION
+
+async function chachaDemo() {
+
+    try {
+
+        const data = await postAPI(
+            "/api/chacha/nonce-demo",
+            {
+                message1:
+                    document.getElementById("chacha1").value,
+
+                message2:
+                    document.getElementById("chacha2").value
+            }
+        );
+
+        display(
+            "chachaOutput",
+            "Unique Nonces: " +
+            (data.unique_nonce_leaks ? "Leak detected" : "No leak") +
+
+            "\nReused Nonce: " +
+            (data.reused_nonce_leaks ? "Leak detected" : "No leak")
+        );
+
+    } catch (error) {
+
+        display("chachaOutput", error.message, true);
+    }
+}
+
+// START BACKEND CHECK
+
+checkBackend();
+
+</script>
+
+</body>
+</html>

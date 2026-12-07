@@ -1,72 +1,59 @@
 # Stream Cipher Encryption and Attack Simulator
 
-Educational project for **Introduction to Cryptography**, BS Semester VII (Artifact 7).
-CASPAM / BZU, Academic Session 2023-27. Instructor: Syed Ahtsham Ul Haq.
-
-**Authors:** Noor Fatima (BSE-23-02), Iqra Azeem (BSE-23-15)
-
-> **Warning:** The toy keystream generator in this project is INSECURE and is for
-> teaching only. Never use it to protect real data.
-
-## What it does
-- XOR stream encryption and decryption (`C = M xor S`)
-- A toy keystream generator (insecure, for hand-checkable examples)
-- Keystream-reuse attack: `C1 xor C2 = M1 xor M2`
-- Known-plaintext recovery and crib dragging
-- ChaCha20 (RFC 8439) with a unique-nonce demo and a nonce-reuse demo
-- A Flask JSON API that exposes the same functions
+Educational cryptography project. The toy XOR cipher is deliberately insecure and must never protect real data.
 
 ## Project files
-| File | Purpose |
-|---|---|
-| `stream_sim.py` | Core functions and the interactive command-line simulator |
-| `app.py` | Flask backend (JSON API) |
-| `test_stream_sim.py` | 11 tests for the core code |
-| `test_api.py` | 9 tests for the API |
-| `requirements.txt` | Python dependencies |
+- `app.py` — Flask backend and API.
+- `index.html` — web interface.
+- `stream_sim.py` — cipher demonstrations and helper functions.
+- `test_api.py`, `test_stream_sim.py` — tests.
+- `requirements.txt` — Python dependencies.
 
-## Setup (Windows, VS Code terminal)
-```
-python -m venv venv
+## Run locally on Windows (VS Code)
+
+Open the project folder in VS Code, then run these commands in Terminal:
+
+```powershell
+py -m venv venv
 venv\Scripts\activate
-pip install -r requirements.txt
+py -m pip install -r requirements.txt
+py app.py
 ```
-On Mac/Linux use `source venv/bin/activate` instead of the second line.
 
-`cryptography` is optional. If your system blocks it, the program uses a built-in
-pure-Python ChaCha20 (RFC 8439) automatically.
+Then open this exact address in your browser:
 
-## Run
+`http://127.0.0.1:5000/`
+
+Keep the terminal window open while using Encrypt and Decrypt. Do not open `index.html` by double-clicking it; use the Flask URL above.
+
+## Run tests
+
+```powershell
+py test_stream_sim.py
+py test_api.py
 ```
-python stream_sim.py          # interactive demos (menu 1-4)
-python app.py                 # API at http://127.0.0.1:5000
-python test_stream_sim.py -v  # core tests
-python test_api.py -v         # API tests
+
+## Important: GitHub Pages
+
+GitHub Pages hosts static files only. It does not run `app.py` or provide the `/api/...` endpoints. Therefore, Encrypt and Decrypt will show a connection error if you open the GitHub Pages version without a separately deployed Flask backend.
+
+If you deploy the Flask backend to a Python hosting service, edit `index.html` and set:
+
+```javascript
+const API_BASE = 'https://YOUR-DEPLOYED-BACKEND-URL';
 ```
+
+Replace the example with the real HTTPS backend URL. The backend must allow cross-origin requests from your GitHub Pages site (CORS). For local use, leave `API_BASE` as an empty string.
 
 ## API endpoints
-| Method and path | Purpose |
-|---|---|
-| `GET /api/health` | Server status |
-| `POST /api/toy/encrypt` | Toy XOR encrypt (`message`, `seed`) |
-| `POST /api/toy/decrypt` | Toy XOR decrypt (`ciphertext_hex`, `seed`) |
-| `POST /api/attack/reuse` | Keystream-reuse attack (`message1`, `message2`, `seed`) |
-| `POST /api/attack/crib-drag` | Crib dragging (`c1_hex`, `c2_hex`, `crib`) |
-| `POST /api/chacha/encrypt` | ChaCha20 encrypt (random key and nonce if not given) |
-| `POST /api/chacha/decrypt` | ChaCha20 decrypt |
-| `POST /api/chacha/nonce-demo` | Unique nonce versus reused nonce |
+- `GET /api/health`
+- `POST /api/toy/encrypt`
+- `POST /api/toy/decrypt`
+- `POST /api/attack/reuse`
+- `POST /api/attack/crib-drag`
+- `POST /api/chacha/encrypt`
+- `POST /api/chacha/decrypt`
+- `POST /api/chacha/nonce-demo`
 
-Example (PowerShell):
-```
-Invoke-RestMethod -Method Post -Uri http://127.0.0.1:5000/api/toy/encrypt -ContentType "application/json" -Body '{"message":"hello","seed":42}'
-```
-
-## Limitations
-- The toy generator is predictable and has a 32-bit state.
-- The API runs in debug mode with no authentication or HTTPS; it is for local demonstration only.
-- All data used in experiments is synthetic.
-
-## References
-- RFC 8439, ChaCha20 and Poly1305 for IETF Protocols
-- https://cryptography.io/
-- https://csrc.nist.gov/
+## Security note
+The toy keystream generator is predictable and intended only for classroom demonstrations. Use established, authenticated cryptographic libraries for real applications.
